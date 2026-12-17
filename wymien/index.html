@@ -42,6 +42,7 @@ textarea { min-height: 64px; }
 <script>
 const AUTA_STALE = [{"t": "SI0333A", "h": "jedzie (GPS), ale Bolt/Uber 10-16.12 i dziś: 0 kursów w Bolcie i Uberze; w Boltcie bez kierowcy"}, {"t": "SI95908", "h": "w Boltcie i Uberze przypisany kierowca, ale Bolt/Uber 10-16.12: 0 kursów"}, {"t": "SI96266", "h": "biuro (GPS); Bolt/Uber 10-16.12: 0 kursów, w Boltcie bez kierowcy; czy gaz naprawiony?"}, {"t": "SI98077", "h": "stoi w biurze, ale Bolt/Uber 10-16.12: 66 kursów (Bolt 60, Uber 6); w Boltcie bez kierowcy. Wrócił od kierowcy?"}, {"t": "SI99688", "h": "stoi w biurze, ale w Boltcie ma przypisanego kierowcę; Bolt/Uber 10-16.12: 20 kursów"}, {"t": "SK2K993", "h": "stoi daleko od bazy; nie ma go w Bolcie/Uberze Wymień Auto, sprawdzić we flocie"}, {"t": "SK529SX", "h": "ostatni sygnał 08.12; nie ma go w Bolcie/Uberze Wymień Auto, sprawdzić we flocie"}, {"t": "WE5N614", "h": "w Boltcie przypisany kierowca, ale Bolt/Uber 10-16.12: 0 kursów"}];
 const STATUSY = [["jedzie", "🚗 Jedzie kierowca"], ["prywatnie", "🔑 Wynajęte prywatnie"], ["wolne", "🅿️ Stoi, wolne do wydania"], ["warsztat", "🔧 Na warsztacie"], ["stoi", "⛔ Stoi, nie wydawać"], ["nie_nasze", "❌ Nie nasze / już nie we flocie"]];
+const BEZ = ["jedzie", "prywatnie", "nie_nasze"];
 const NAZWY = Object.fromEntries(STATUSY);
 const KLUCZ = 'wymien-formularz-v1';
 let stan = {}, dodane = [];
@@ -64,8 +65,9 @@ function rysuj() {
     const k = document.createElement('div');
     k.className = 'auto' + (s.status ? ' ok' : '');
     k.innerHTML = '<div class="nr"></div><div class="hint"></div><div class="st"></div>' +
-      '<label>Kto jedzie (nazwisko) albo dlaczego stoi</label><textarea data-p="opis"></textarea>' +
-      '<label>Do kiedy / od kiedy (jeśli dotyczy)</label><input type="date" data-p="kiedy">';
+      '<label>Kto jedzie lub komu wynajęte (nazwisko) albo dlaczego stoi</label><textarea data-p="opis"></textarea>' +
+      '<div class="tm"><label>Do kiedy / od kiedy (jeśli dotyczy)</label><input type="date" data-p="kiedy"></div>';
+    if (BEZ.includes(s.status)) k.querySelector('.tm').style.display = 'none';
     k.querySelector('.nr').textContent = a.t;
     k.querySelector('.hint').textContent = a.h || '';
     const st = k.querySelector('.st');
@@ -90,7 +92,7 @@ function wpisy() {
     const s = stan[a.t];
     const l = ['AUTO STAN', a.t, 'Status: ' + NAZWY[s.status].replace(/^\S+\s/, '')];
     if (s.opis && s.opis.trim()) l.push('Co się dzieje: ' + s.opis.trim().replace(/\n+/g, ', '));
-    if (s.kiedy) l.push('Termin: ' + pl(s.kiedy));
+    if (s.kiedy && !BEZ.includes(s.status)) l.push('Termin: ' + pl(s.kiedy));
     l.push('Data: ' + dzis());
     return l.join('\n');
   });
