@@ -14,12 +14,15 @@ a.tel.no{background:#9ca3af}
 .r{display:flex;justify-content:space-between;font-size:14px;padding:3px 0;border-top:1px solid #f0f0f0}.r span:first-child{color:#555}
 .earn{font-size:15px;margin-top:8px;line-height:1.4}.why{font-size:14px;margin-top:6px;background:#fef9c3;border-radius:8px;padding:8px}.uw{font-size:12px;color:#666;margin-top:5px}
 details{margin-top:16px}summary{font-weight:700;font-size:15px;padding:10px;background:#e5e7eb;border-radius:10px}
+.kom,#out{width:100%;margin-top:8px;padding:8px;border:1px solid #d1d5db;border-radius:8px;font:inherit;font-size:14px}
+#cp{width:100%;padding:12px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:16px;font-weight:700;margin-top:4px}
 .foot{font-size:12px;color:#666;margin:18px 4px}
 </style></head><body>
 <h1>Kierowcy, którzy nie wpłacili</h1>
 <div class="sub">Rozliczany tydzień 07.12–13.12 · stan na czwartek 17.12.2026 · od największej zaległości</div>
 <div class="sum"><div><b>6</b><span>kierowców</span></div><div><b>2 728,52 zł</b><span>zaległości razem</span></div></div>
 <div id="m"></div>
+<button id="cp">Skopiuj moje komentarze (do wysłania)</button><textarea id="out" rows="6" readonly style="display:none"></textarea>
 <div class="foot">Źródło: arkusz tp2 (zakładka 07.12–13.12: status „nie”, ujemna wypłata) i dane Bolt/Uber z 14–17.12 (zarobek z kart = zarobek minus gotówka, tylko za dotychczasową część tygodnia; najem = kolumna Opłata). Pominięto zaległości poniżej 100 zł, Patryka Liszkę i kierowców na swoich autach. Jeśli telefon nie dzwoni po stuknięciu, przytrzymaj numer i skopiuj.</div>
 <script>
 const D={"main": [{"name": "Radek Stypka", "row": 76, "wymien": false, "dlug": 1101.47, "prev": null, "wyp": null, "najem": 400.0, "zarobek_tyg": 1113.65, "uwagi": "", "tel": "513107506", "net": 792.49, "cash": 980.04, "konta": 2, "powod": ["Nie odbiera telefonu."], "uw": ""}, {"name": "Marcin Michałek", "row": 274, "wymien": false, "dlug": 500.0, "prev": null, "wyp": null, "najem": 450.0, "zarobek_tyg": 0.0, "uwagi": "", "tel": "604882552", "net": 344.71, "cash": 176.1, "konta": 1, "powod": ["Nie odebrał telefonu i nie odpowiedział na WhatsAppie. Przypomnienie wysłane 17.12 (termin jutro do 10:00)."], "uw": ""}, {"name": "Mateusz Mazurkiewicz", "row": 265, "wymien": false, "dlug": 451.1, "prev": null, "wyp": 450.0, "najem": 600.0, "zarobek_tyg": 2136.23, "uwagi": "", "tel": "663428073", "net": 457.92, "cash": 69.5, "konta": 2, "powod": ["Przyjechał i wpłacił 450 zł wczoraj (16.12)."], "uw": ""}, {"name": "Małgorzata Kmiecik", "row": 262, "wymien": false, "dlug": 257.06, "prev": -420.16, "wyp": 300.0, "najem": 750.0, "zarobek_tyg": 1553.96, "uwagi": "", "tel": "510518501", "net": 451.58, "cash": 229.9, "konta": 1, "powod": ["Była dzisiaj (17.12) i wpłaciła 300 zł."], "uw": ""}, {"name": "Piotr Kubsch", "row": 269, "wymien": false, "dlug": 232.62, "prev": -20.93, "wyp": null, "najem": 700.0, "zarobek_tyg": 2762.73, "uwagi": "", "tel": "510350614", "net": 624.68, "cash": 328.25, "konta": 1, "powod": ["Dostał wiadomość na WhatsAppie, odczytał ją i zignorował. Nie odebrał telefonu."], "uw": ""}, {"name": "Kuba Wyszkowski", "row": 23, "wymien": false, "dlug": 186.27, "prev": -130.66, "wyp": null, "najem": 750.0, "zarobek_tyg": 3084.48, "uwagi": "", "tel": "782373658", "net": 844.08, "cash": 716.49, "konta": 3, "powod": [], "uw": ""}], "wy": []};
@@ -31,6 +34,11 @@ ${d.tel?`<a class="tel" href="tel:+48${d.tel}">📞 ${t}</a>`:`<a class="tel no"
 <div class="r"><span>Zaległość z 07.12–13.12</span><b>${zl(d.dlug)} zł</b></div>
 <div class="earn">W tym tygodniu (od 14.12) ma zarobione <b>${zl(Math.max(0,d.net-d.cash))} zł</b> z kart${d.najem?`, a najem wynosi <b>${zl(d.najem)} zł</b>`:''}.</div>
 ${d.powod.length?`<div class="why"><b>Dlaczego nie przyjechał:</b> ${d.powod.map(e).join(' ')}</div>`:''}
-${d.uw?`<div class="uw">Uwagi w arkuszu: ${e(d.uw)}</div>`:''}</div>`}
+${d.uw?`<div class="uw">Uwagi w arkuszu: ${e(d.uw)}</div>`:''}
+<textarea class="kom" data-k="${e(d.name)}" rows="2" placeholder="Twój komentarz, np. będzie jutro o 10:00"></textarea></div>`}
 document.getElementById('m').innerHTML=D.main.map(card).join('');
+const K='kom-0712';let st={};try{st=JSON.parse(localStorage.getItem(K)||'{}')}catch(x){}
+document.querySelectorAll('.kom').forEach(t=>{t.value=st[t.dataset.k]||'';t.addEventListener('input',()=>{st[t.dataset.k]=t.value;try{localStorage.setItem(K,JSON.stringify(st))}catch(x){}})});
+document.getElementById('cp').onclick=()=>{const txt=D.main.map(d=>(st[d.name]||'').trim()?d.name+': '+st[d.name].trim():'').filter(Boolean).join('\n')||'(brak komentarzy)';
+const o=document.getElementById('out');o.value=txt;o.style.display='block';o.select();try{navigator.clipboard.writeText(txt).then(()=>{document.getElementById('cp').textContent='Skopiowano ✔'})}catch(x){}};
 </script></body></html>
