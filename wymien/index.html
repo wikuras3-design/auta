@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auta Wymień Auto - stan</title>
+<meta name="claude:search" content="Formularz dla osoby odpowiedzialnej za flotę Wymień Auto: lista aut, o których brakuje informacji, przy każdym wybiera się, co się z autem dzieje, i można dopisać dowolne auto. Na końcu przycisk otwiera WhatsApp z gotową wiadomością. Jasna strona na telefon.">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 520px; background: #f4f5f7; color: #1b1e27; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px 14px 150px; }
+h1 { font-size: 24px; margin: 4px 0 4px; }
+.info { color: #5b6275; font-size: 14px; margin: 0 0 14px; line-height: 1.4; }
+.auto { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 12px; border: 2px solid transparent; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.auto.ok { border-color: #22c55e; }
+.nr { font-size: 22px; font-weight: 800; letter-spacing: 1px; }
+.hint { font-size: 13px; color: #6b7280; margin: 2px 0 10px; }
+.st { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.st button { padding: 12px 6px; font-size: 15px; border-radius: 12px; border: 2px solid #d5d9e2; background: #fff; color: #1b1e27; }
+.st button.on { border-color: #16a34a; background: #dcfce7; font-weight: 700; }
+label { display: block; font-size: 13px; color: #5b6275; margin: 10px 0 4px; }
+input, textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px; border: 2px solid #d5d9e2; border-radius: 10px; background: #fff; color: #1b1e27; }
+textarea { min-height: 64px; }
+#pasek { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #d5d9e2; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+#pasek .w { max-width: 520px; margin: 0 auto; }
+#wyslij { display: block; width: 100%; padding: 15px; font-size: 18px; font-weight: 700; border-radius: 14px; background: #16a34a; color: #fff; text-align: center; text-decoration: none; }
+#wyslij.off { background: #b6bcc9; pointer-events: none; }
+#kopiuj { width: 100%; margin-top: 8px; padding: 11px; font-size: 15px; border: 2px solid #d5d9e2; border-radius: 12px; background: #fff; color: #1b1e27; }
+#licznik { text-align: center; font-size: 14px; color: #5b6275; margin-bottom: 8px; }
+#komunikat { text-align: center; font-size: 14px; color: #b45309; min-height: 18px; margin-bottom: 6px; }
+#podglad { width: 100%; min-height: 110px; margin-top: 8px; font-size: 14px; background: #f9fafb; }
+.nowe button { width: 100%; margin-top: 10px; padding: 12px; font-size: 16px; border-radius: 12px; border: 2px solid #16a34a; background: #fff; color: #166534; font-weight: 700; }
+</style></head><body>
+<h1>🚗 Auta Wymień Auto: gdzie są?</h1>
+<p class="info">To auta Wymień Auto, o których nie wiemy, co się z nimi dzieje. Przy każdym wybierz status i dopisz krótko, kto jedzie albo dlaczego stoi. Możesz tu wracać i uzupełniać na bieżąco, a przyciskiem dopiszesz auto spoza listy. Auta, których nie ruszysz, nie pójdą do wiadomości. Jeśli auta nie ma na liście, dopisz je w pierwszej karcie. Na końcu kliknij zielony przycisk: otworzy się WhatsApp z gotową wiadomością, wybierz czat i wyślij. Lista z 17.12.2026.</p>
+<div class="auto nowe" style="border-color:#94a3b8">
+  <div class="nr" style="font-size:17px">➕ Auto, którego nie ma na liście</div>
+  <label for="nowe-nr">Numer rejestracyjny</label>
+  <input id="nowe-nr" placeholder="np. SI12345" autocapitalize="characters" autocomplete="off">
+  <button id="nowe-dodaj" type="button">Dopisz auto do listy</button>
+</div>
+<div id="lista"></div>
+<details class="auto"><summary>Podgląd wiadomości (do skopiowania ręcznie)</summary><textarea id="podglad" readonly></textarea></details>
+<div id="pasek"><div class="w"><div id="komunikat"></div><div id="licznik"></div><a id="wyslij" class="off" href="#" target="_blank" rel="noopener">📲 Wyślij przez WhatsApp</a><button id="kopiuj" type="button">📋 Skopiuj wiadomość</button></div></div>
+<script>
+const AUTA_STALE = [{"t": "SI0333A", "h": "jedzie (GPS), ale Bolt/Uber 10-16.12 i dziś: 0 kursów w Bolcie i Uberze; w Boltcie bez kierowcy"}, {"t": "SI95908", "h": "w Boltcie i Uberze przypisany kierowca, ale Bolt/Uber 10-16.12: 0 kursów"}, {"t": "SI96266", "h": "biuro (GPS); Bolt/Uber 10-16.12: 0 kursów, w Boltcie bez kierowcy; czy gaz naprawiony?"}, {"t": "SI98077", "h": "stoi w biurze, ale Bolt/Uber 10-16.12: 66 kursów (Bolt 60, Uber 6); w Boltcie bez kierowcy. Wrócił od kierowcy?"}, {"t": "SI99688", "h": "stoi w biurze, ale w Boltcie ma przypisanego kierowcę; Bolt/Uber 10-16.12: 20 kursów"}, {"t": "SK2K993", "h": "stoi daleko od bazy; nie ma go w Bolcie/Uberze Wymień Auto, sprawdzić we flocie"}, {"t": "SK529SX", "h": "ostatni sygnał 08.12; nie ma go w Bolcie/Uberze Wymień Auto, sprawdzić we flocie"}, {"t": "WE5N614", "h": "w Boltcie przypisany kierowca, ale Bolt/Uber 10-16.12: 0 kursów"}];
+const STATUSY = [["jedzie", "🚗 Jedzie kierowca"], ["wolne", "🅿️ Stoi, wolne do wydania"], ["warsztat", "🔧 Na warsztacie"], ["stoi", "⛔ Stoi, nie wydawać"], ["nie_nasze", "❌ Nie nasze / już nie we flocie"]];
+const NAZWY = Object.fromEntries(STATUSY);
+const KLUCZ = 'wymien-formularz-v1';
+let stan = {}, dodane = [];
+try { const z = JSON.parse(localStorage.getItem(KLUCZ) || '{}'); stan = z.stan || {}; dodane = z.dodane || []; } catch (e) {}
+const hot = self.claude && self.claude.hot;
+const zapisz = () => {
+  try { localStorage.setItem(KLUCZ, JSON.stringify({ stan, dodane })); } catch (e) {}
+  if (hot && hot.snapshot) hot.snapshot(() => ({ stan, dodane }));
+};
+const pl = d => d ? d.split('-').reverse().join('.') : '';
+const dzis = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); };
+const komunikat = t => { document.getElementById('komunikat').textContent = t || ''; };
+const wszystkie = () => AUTA_STALE.concat(dodane.filter(t => !AUTA_STALE.some(a => a.t === t)).map(t => ({ t, h: 'dopisane ręcznie' })));
+
+function rysuj() {
+  const box = document.getElementById('lista');
+  box.replaceChildren();
+  wszystkie().forEach(a => {
+    const s = stan[a.t] || {};
+    const k = document.createElement('div');
+    k.className = 'auto' + (s.status ? ' ok' : '');
+    k.innerHTML = '<div class="nr"></div><div class="hint"></div><div class="st"></div>' +
+      '<label>Kto jedzie (nazwisko) albo dlaczego stoi</label><textarea data-p="opis"></textarea>' +
+      '<label>Do kiedy / od kiedy (jeśli dotyczy)</label><input type="date" data-p="kiedy">';
+    k.querySelector('.nr').textContent = a.t;
+    k.querySelector('.hint').textContent = a.h || '';
+    const st = k.querySelector('.st');
+    STATUSY.forEach(([id, nazwa]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = nazwa;
+      if (s.status === id) b.className = 'on';
+      b.onclick = () => { stan[a.t] = { ...(stan[a.t] || {}), status: s.status === id ? '' : id }; zapisz(); rysuj(); };
+      st.append(b);
+    });
+    k.querySelectorAll('[data-p]').forEach(p => {
+      p.value = s[p.dataset.p] || '';
+      p.oninput = () => { stan[a.t] = { ...(stan[a.t] || {}), [p.dataset.p]: p.value }; zapisz(); odswiez(); };
+    });
+    box.append(k);
+  });
+  odswiez();
+}
+function wpisy() {
+  return wszystkie().filter(a => stan[a.t] && stan[a.t].status).map(a => {
+    const s = stan[a.t];
+    const l = ['AUTO STAN', a.t, 'Status: ' + NAZWY[s.status].replace(/^\S+\s/, '')];
+    if (s.opis && s.opis.trim()) l.push('Co się dzieje: ' + s.opis.trim().replace(/\n+/g, ', '));
+    if (s.kiedy) l.push('Termin: ' + pl(s.kiedy));
+    l.push('Data: ' + dzis());
+    return l.join('\n');
+  });
+}
+const tekst = () => wpisy().join('\n\n');
+function odswiez() {
+  const n = wpisy().length, t = tekst();
+  document.getElementById('licznik').textContent = n ? `Gotowe do wysłania: ${n} z ${wszystkie().length} aut` : `Zaznacz status przy autach (0 z ${wszystkie().length})`;
+  const a = document.getElementById('wyslij');
+  a.classList.toggle('off', !n);
+  a.href = n ? 'https://wa.me/?text=' + encodeURIComponent(t) : '#';
+  document.getElementById('podglad').value = t;
+}
+document.getElementById('kopiuj').onclick = async () => {
+  const t = tekst();
+  if (!t) return komunikat('Najpierw zaznacz status przy jakimś aucie.');
+  try { await navigator.clipboard.writeText(t); komunikat('Skopiowano. Wklej w WhatsAppie.'); }
+  catch (e) { const p = document.getElementById('podglad'); p.parentElement.open = true; p.focus(); p.select(); komunikat('Nie udało się skopiować, zaznacz tekst w podglądzie i skopiuj ręcznie.'); }
+};
+document.getElementById('nowe-dodaj').onclick = () => {
+  const t = document.getElementById('nowe-nr').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (t.length < 4 || t.length > 9) return komunikat('Wpisz poprawny numer rejestracyjny.');
+  if (wszystkie().some(a => a.t === t)) return komunikat('To auto jest już na liście.');
+  komunikat('');
+  dodane.push(t);
+  stan[t] = { status: 'jedzie' };
+  zapisz();
+  document.getElementById('nowe-nr').value = '';
+  rysuj();
+  const k = [...document.querySelectorAll('.nr')].find(e => e.textContent === t);
+  if (k) k.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+if (hot && hot.ready) hot.ready(d => { if (d && d.stan) { stan = d.stan; dodane = d.dodane || []; } rysuj(); }); else rysuj();
+</script></body></html>
