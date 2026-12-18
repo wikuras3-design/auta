@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="robots" content="noindex,nofollow">
+<title>Rozliczenia kierowców</title>
+<style>
+:root{color-scheme:light only}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f4f6;color:#111827}
+header{background:#1d4ed8;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px}
+header .sub{font-size:13px;opacity:.9;margin-top:2px}
+main{max-width:720px;margin:0 auto;padding:12px}
+.week{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.week label{font-size:13px;color:#4b5563;display:block;margin-bottom:4px}
+select,input[type=text],input[type=number]{width:100%;padding:10px;font-size:16px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#111827}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.1);border-left:6px solid #d1d5db}
+.card.ok{border-left-color:#16a34a}
+.card.bad{border-left-color:#dc2626}
+.name{font-weight:700;font-size:17px;margin-bottom:8px}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.row .lbl{font-size:13px;color:#4b5563;width:100%}
+.btn{flex:1;min-width:90px;padding:11px 8px;font-size:15px;border:2px solid #d1d5db;border-radius:10px;background:#fff;color:#111827;font-weight:600}
+.btn.on-yes{background:#16a34a;border-color:#16a34a;color:#fff}
+.btn.on-no{background:#dc2626;border-color:#dc2626;color:#fff}
+.btn.on-na{background:#6b7280;border-color:#6b7280;color:#fff}
+.amount{max-width:140px}
+.bar{position:sticky;bottom:0;background:#fff;padding:10px 12px;box-shadow:0 -2px 8px rgba(0,0,0,.15);display:flex;gap:8px}
+.bar button{flex:1;padding:14px;font-size:16px;font-weight:700;border:0;border-radius:10px;color:#fff}
+#wa{background:#16a34a}
+#cp{background:#2563eb}
+#rs{background:#9ca3af;flex:0 0 auto;padding:14px 12px}
+.stat{font-size:13px;color:#4b5563;margin:4px 2px 12px}
+textarea{width:100%;min-height:120px;font-size:13px;padding:8px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#111827}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rozliczenia moich kierowców</h1>
+  <div class="sub">Zaznacz przy każdym: czy rozliczony i czy odebrana zaległość. Na końcu wyślij.</div>
+</header>
+<main>
+  <div class="week">
+    <label for="tydzien">Tydzień rozliczenia</label>
+    <select id="tydzien">
+      <option>07.12-13.12</option>
+      <option>14.12-20.12</option>
+      <option>21.12-27.12</option>
+      <option>28.12-03.01</option>
+      <option>04.01-10.01</option>
+    </select>
+  </div>
+  <div class="stat" id="stat"></div>
+  <div id="lista"></div>
+  <div class="week">
+    <label for="uwagi">Uwagi (opcjonalnie)</label>
+    <textarea id="uwagi" placeholder="np. kierowca zapłacił połowę, reszta jutro"></textarea>
+  </div>
+  <div style="height:80px"></div>
+</main>
+<div class="bar">
+  <button id="rs" type="button">Wyczyść</button>
+  <button id="cp" type="button">Kopiuj</button>
+  <button id="wa" type="button">Wyślij na WhatsApp</button>
+</div>
+<script>
+var KIEROWCY=[
+"Andrzej Czyż","Damian Ochman","Bartosz Marchewka","Dawid Czychy","Paweł Krasa","Krzysztof Pecyna",
+"Łukasz Masierowski","Marcin Harasiński","Oskar Breitkopf","Patryk Nosolik","Jakub Okaj","Vadym Neborachenko",
+"Adrian Kubanek","Vitalii Obikhod","Marcin Michałek","Zbigniew Skiba","Roland Smoliński","Szymon Zielonka",
+"Tomasz Hedzielski","Michał Figura","Michał Fijałkowski","Robert Gradek"
+];
+var KEY="rozl_adam_v1";
+var stan={};
+function wczytaj(){try{stan=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){stan={}}}
+function zapisz(){try{localStorage.setItem(KEY,JSON.stringify(stan))}catch(e){}}
+function tydzien(){return document.getElementById("tydzien").value}
+function get(n){var t=tydzien();stan[t]=stan[t]||{};stan[t][n]=stan[t][n]||{r:"",z:"",k:""};return stan[t][n]}
+function ustaw(n,pole,w){var s=get(n);s[pole]=(s[pole]===w&&pole!=="k")?"":w;zapisz();rysuj()}
+function esc(s){return s.replace(/"/g,"&quot;")}
+function rysuj(){
+  var h="",ok=0;
+  KIEROWCY.forEach(function(n,i){
+    var s=get(n);
+    var klasa=(s.r==="tak")?"ok":(s.r==="nie"?"bad":"");
+    if(s.r==="tak")ok++;
+    h+='<div class="card '+klasa+'"><div class="name">'+(i+1)+'. '+n+'</div>'+
+    '<div class="row"><div class="lbl">Rozliczony w tym tygodniu?</div>'+
+    '<button class="btn '+(s.r==="tak"?"on-yes":"")+'" data-n="'+esc(n)+'" data-p="r" data-w="tak">Tak</button>'+
+    '<button class="btn '+(s.r==="nie"?"on-no":"")+'" data-n="'+esc(n)+'" data-p="r" data-w="nie">Nie</button></div>'+
+    '<div class="row"><div class="lbl">Zaległość</div>'+
+    '<button class="btn '+(s.z==="odebrana"?"on-yes":"")+'" data-n="'+esc(n)+'" data-p="z" data-w="odebrana">Odebrana</button>'+
+    '<button class="btn '+(s.z==="nieodebrana"?"on-no":"")+'" data-n="'+esc(n)+'" data-p="z" data-w="nieodebrana">Nie odebrana</button>'+
+    '<button class="btn '+(s.z==="brak"?"on-na":"")+'" data-n="'+esc(n)+'" data-p="z" data-w="brak">Brak</button></div>'+
+    '<div class="row"><input class="amount" type="number" inputmode="decimal" placeholder="kwota zł" value="'+esc(s.k||"")+'" data-n="'+esc(n)+'" data-kw="1"></div></div>';
+  });
+  document.getElementById("lista").innerHTML=h;
+  document.getElementById("stat").textContent="Rozliczeni: "+ok+" z "+KIEROWCY.length;
+}
+function tekst(){
+  var t=tydzien(),l=["ROZLICZENIA "+t,""],s,i;
+  KIEROWCY.forEach(function(n){
+    s=get(n);
+    var r=s.r==="tak"?"rozliczony":(s.r==="nie"?"NIE rozliczony":"brak odpowiedzi");
+    var z=s.z==="odebrana"?"zaległość odebrana":(s.z==="nieodebrana"?"zaległość NIE odebrana":(s.z==="brak"?"bez zaległości":"zaległość: brak odpowiedzi"));
+    var k=s.k?" ("+s.k+" zł)":"";
+    l.push(n+": "+r+", "+z+k);
+  });
+  var u=document.getElementById("uwagi").value.trim();
+  if(u){l.push("");l.push("Uwagi: "+u)}
+  return l.join("\n");
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button[data-n]");
+  if(b){ustaw(b.getAttribute("data-n"),b.getAttribute("data-p"),b.getAttribute("data-w"))}
+});
+document.addEventListener("input",function(e){
+  var i=e.target;
+  if(i.getAttribute&&i.getAttribute("data-kw")){get(i.getAttribute("data-n")).k=i.value;zapisz()}
+  if(i.id==="uwagi"){localStorage.setItem(KEY+"_u",i.value)}
+});
+document.getElementById("tydzien").addEventListener("change",rysuj);
+document.getElementById("wa").addEventListener("click",function(){
+  window.location.href="https://wa.me/?text="+encodeURIComponent(tekst());
+});
+document.getElementById("cp").addEventListener("click",function(){
+  var t=tekst();
+  function ok(){alert("Skopiowano. Wklej do WhatsApp.")}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){prompt("Skopiuj:",t)})}
+  else{prompt("Skopiuj:",t)}
+});
+document.getElementById("rs").addEventListener("click",function(){
+  if(confirm("Wyczyścić zaznaczenia tego tygodnia?")){stan[tydzien()]={};zapisz();rysuj()}
+});
+wczytaj();
+document.getElementById("uwagi").value=localStorage.getItem(KEY+"_u")||"";
+rysuj();
+</script>
+</body>
+</html>
