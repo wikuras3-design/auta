@@ -27,7 +27,7 @@ select,input[type=text],input[type=number]{width:100%;padding:10px;font-size:16p
 .btn.on-yes{background:#16a34a;border-color:#16a34a;color:#fff}
 .btn.on-no{background:#dc2626;border-color:#dc2626;color:#fff}
 .btn.on-na{background:#6b7280;border-color:#6b7280;color:#fff}
-.amount{max-width:140px}
+.amount{flex:1;min-width:120px}
 .bar{position:sticky;bottom:0;background:#fff;padding:10px 12px;box-shadow:0 -2px 8px rgba(0,0,0,.15);display:flex;gap:8px}
 .bar button{flex:1;padding:14px;font-size:16px;font-weight:700;border:0;border-radius:10px;color:#fff}
 #wa{background:#16a34a}
@@ -95,7 +95,9 @@ function rysuj(){
     '<button class="btn '+(s.z==="odebrana"?"on-yes":"")+'" data-n="'+esc(n)+'" data-p="z" data-w="odebrana">Odebrana</button>'+
     '<button class="btn '+(s.z==="nieodebrana"?"on-no":"")+'" data-n="'+esc(n)+'" data-p="z" data-w="nieodebrana">Nie odebrana</button>'+
     '<button class="btn '+(s.z==="brak"?"on-na":"")+'" data-n="'+esc(n)+'" data-p="z" data-w="brak">Brak</button></div>'+
-    '<div class="row"><input class="amount" type="number" inputmode="decimal" placeholder="kwota zł" value="'+esc(s.k||"")+'" data-n="'+esc(n)+'" data-kw="1"></div></div>';
+    '<div class="row"><div class="lbl">Kwoty (zł)</div>'+
+    '<input class="amount" type="number" inputmode="decimal" placeholder="wypłacono kierowcy" value="'+esc(s.w||"")+'" data-n="'+esc(n)+'" data-kw="w">'+
+    '<input class="amount" type="number" inputmode="decimal" placeholder="odebrana zaległość" value="'+esc(s.k||"")+'" data-n="'+esc(n)+'" data-kw="k"></div></div>';
   });
   document.getElementById("lista").innerHTML=h;
   document.getElementById("stat").textContent="Rozliczeni: "+ok+" z "+KIEROWCY.length;
@@ -106,8 +108,9 @@ function tekst(){
     s=get(n);
     var r=s.r==="tak"?"rozliczony":(s.r==="nie"?"NIE rozliczony":"brak odpowiedzi");
     var z=s.z==="odebrana"?"zaległość odebrana":(s.z==="nieodebrana"?"zaległość NIE odebrana":(s.z==="brak"?"bez zaległości":"zaległość: brak odpowiedzi"));
-    var k=s.k?" ("+s.k+" zł)":"";
-    l.push(n+": "+r+", "+z+k);
+    var w=s.w?", wypłacono "+s.w+" zł":"";
+    var k=s.k?", odebrano zaległości "+s.k+" zł":"";
+    l.push(n+": "+r+w+", "+z+k);
   });
   var u=document.getElementById("uwagi").value.trim();
   if(u){l.push("");l.push("Uwagi: "+u)}
@@ -119,7 +122,7 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("input",function(e){
   var i=e.target;
-  if(i.getAttribute&&i.getAttribute("data-kw")){get(i.getAttribute("data-n")).k=i.value;zapisz()}
+  if(i.getAttribute&&i.getAttribute("data-kw")){get(i.getAttribute("data-n"))[i.getAttribute("data-kw")]=i.value;zapisz()}
   if(i.id==="uwagi"){localStorage.setItem(KEY+"_u",i.value)}
 });
 document.getElementById("tydzien").addEventListener("change",rysuj);
